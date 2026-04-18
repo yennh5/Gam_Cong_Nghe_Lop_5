@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Công Nghệ Lớp 5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Tùy chỉnh màu pastel và font chữ */
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef08a 100%); /* Xanh pastel sang vàng nhạt */
+            min-height: 100vh;
+        }
+
+        /* Hiệu ứng animations */
+        @keyframes bounceIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        @keyframes tada {
+            0% { transform: scale3d(1, 1, 1); }
+            10%, 20% { transform: scale3d(0.9, 0.9, 0.9) rotate3d(0, 0, 1, -3deg); }
+            30%, 50%, 70%, 90% { transform: scale3d(1.1, 1.1, 1.1) rotate3d(0, 0, 1, 3deg); }
+            40%, 60%, 80% { transform: scale3d(1.1, 1.1, 1.1) rotate3d(0, 0, 1, -3deg); }
+            100% { transform: scale3d(1, 1, 1); }
+        }
+
+        .animate-bounce-in { animation: bounceIn 0.5s ease-out forwards; }
+        .animate-shake { animation: shake 0.5s ease-in-out; }
+        .animate-tada { animation: tada 1s ease-in-out; }
+
+        /* Nút bấm trắc nghiệm */
+        .option-btn {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .option-btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        /* Trạng thái nút */
+        .correct-ans { background-color: #86efac !important; color: #14532d !important; border-color: #22c55e !important; } /* Xanh lá */
+        .wrong-ans { background-color: #fca5a5 !important; color: #7f1d1d !important; border-color: #ef4444 !important; } /* Đỏ pastel */
+        .disabled-ans { opacity: 0.7; cursor: not-allowed; }
+
+        /* Flashcard Styles */
+        .flashcard-container {
+            perspective: 1000px;
+            width: 100%;
+            height: 300px;
+        }
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+        .flashcard-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .flashcard-front { background-color: #ffedd5; border: 4px dashed #fdba74; } /* Cam pastel */
+        .flashcard-back { background-color: #dcfce7; transform: rotateY(180deg); border: 4px dashed #86efac; } /* Xanh lá pastel */
+
+        /* Thanh tiến trình */
+        .progress-fill { transition: width 0.4s ease-out; }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <!-- Khung Game chính -->
+    <div id="game-app" class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden animate-bounce-in relative">
+        
+        <!-- Header: Thanh tiến trình -->
+        <div id="header-area" class="bg-blue-50 p-6 border-b border-blue-100">
+            <div class="flex justify-between items-center mb-2">
+                <h1 class="text-xl font-bold text-blue-800"><i class="fas fa-gamepad mr-2"></i>Game Công Nghệ 5</h1>
+                <span id="progress-text" class="text-sm font-bold text-blue-600 bg-blue-200 px-3 py-1 rounded-full">Câu 1/36</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-3">
+                <div id="progress-bar" class="bg-gradient-to-r from-green-400 to-blue-500 h-3 rounded-full progress-fill" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Khu vực Nội dung Câu hỏi -->
+        <div class="p-6 sm:p-8 min-h-[350px] flex flex-col justify-center">
+            <div id="question-area">
+                <!-- Nội dung được sinh bằng JS -->
+            </div>
+
+            <!-- Phản hồi (Đúng/Sai) -->
+            <div id="feedback-area" class="hidden mt-6 text-center p-4 rounded-xl font-bold text-lg"></div>
+        </div>
+
+        <!-- Footer: Nút điều hướng -->
+        <div class="bg-gray-50 p-4 border-t border-gray-100 text-right">
+            <button id="next-btn" class="hidden bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transition transform hover:scale-105 active:scale-95 text-lg w-full sm:w-auto">
+                Tiếp theo <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Màn hình Kết thúc -->
+    <div id="end-screen" class="hidden bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden animate-bounce-in text-center p-10">
+        <div class="text-6xl mb-4">🏆</div>
+        <h1 class="text-4xl font-extrabold text-blue-600 mb-2">Chúc mừng con!</h1>
+        <p class="text-xl text-gray-600 mb-6">Con đã hoàn thành xuất sắc bài ôn tập cuối năm.</p>
+        
+        <div class="bg-yellow-50 rounded-2xl p-6 mb-8 inline-block shadow-inner border-2 border-yellow-200">
+            <p class="text-lg text-yellow-800 font-semibold mb-1">Điểm số của con:</p>
+            <p id="final-score" class="text-5xl font-black text-yellow-500">35/35</p>
+        </div>
+
+        <button onclick="startGame()" class="block w-full sm:w-auto mx-auto bg-gradient-to-r from-orange-400 to-red-500 hover:from-orange-500 hover:to-red-600 text-white font-bold py-4 px-10 rounded-full shadow-xl transition transform hover:scale-105 active:scale-95 text-xl">
+            <i class="fas fa-redo mr-2"></i> Chơi lại từ đầu
+        </button>
+    </div>
+
+    <script>
+        // --- DỮ LIỆU CÂU HỎI ---
+        const rawQuestions = [
+            { "id": 1, "type": "mcq", "question": "Mô hình xe điện chạy bằng pin được chia thành mấy phần?", "options": ["A. 1.", "B. 2.", "C. 3.", "D. 4."], "answer": "D. 4." },
+            { "id": 2, "type": "mcq", "question": "Mô hình xe điện chạy bằng pin sử dụng mấy thanh chữ U dài?", "options": ["A. 1.", "B. 2.", "C. 3.", "D. 4."], "answer": "B. 2." },
+            { "id": 3, "type": "mcq", "question": "Khi lắp ghép mô hình xe điện chạy bằng pin, người ta có sử dụng chi tiết (hình ảnh minh họa thanh 3 lỗ). Em hãy cho biết tên gọi của chi tiết trên?", "options": ["A. Tấm lớn.", "B. Thanh thẳng 3 lỗ.", "C. Tấm 2 lỗ.", "D. Thanh chữ U dài."], "answer": "B. Thanh thẳng 3 lỗ." },
+            { "id": 4, "type": "fill", "question": "Điền từ/cụm từ thích hợp: 'Đối với máy phát điện gió, gió sẽ làm quay ..... của máy phát điện.'", "answer": "cánh quạt" },
+            { "id": 5, "type": "mcq", "question": "Mô hình máy phát điện gió có bộ phận nào dưới đây?", "options": ["A. Máy phát điện cánh quạt.", "B. Khung giá đỡ.", "C. Đèn LED.", "D. Khung giá đỡ, máy phát điện cánh quạt, đèn LED, dây dẫn điện."], "answer": "D. Khung giá đỡ, máy phát điện cánh quạt, đèn LED, dây dẫn điện." },
+            { "id": 6, "type": "mcq", "question": "Bộ phận nào của mô hình máy phát điện gió là thiết bị biến đổi năng lượng gió thành năng lượng điện?", "options": ["A. Khung giá đỡ.", "B. Máy phát điện cánh quạt.", "C. Đèn LED.", "D. Dây dẫn điện."], "answer": "B. Máy phát điện cánh quạt." },
+            { "id": 7, "type": "mcq", "question": "Bước 1 của quy trình lắp ráp mô hình máy phát điện gió là gì?", "options": ["A. Lắp khung giá đỡ.", "B. Lắp đèn LED với dây dẫn điện.", "C. Gắn máy phát điện và đèn LED vào khung giá đỡ.", "D. Kiểm tra hoạt động của mô hình."], "answer": "A. Lắp khung giá đỡ." },
+            { "id": 8, "type": "mcq", "question": "Mô hình xe điện chạy bằng pin lại thân thiện với môi trường vì:", "options": ["A. Không có khí thải, không gây tiếng ồn.", "B. Pin thường có dung lượng nhỏ, lượng điện năng tiêu thụ ít, không đáng kể.", "C. Chất liệu nhựa có thể tái chế được.", "D. Cả 3 phương án trên."], "answer": "D. Cả 3 phương án trên." },
+            { "id": 9, "type": "mcq", "question": "Mô hình xe điện chạy bằng pin có bộ phận nào sau đây?", "options": ["A. Công tắc.", "B. Đầu xe.", "C. Cabin xe.", "D. Công tắc, đầu xe, cabin xe."], "answer": "D. Công tắc, đầu xe, cabin xe." },
+            { "id": 10, "type": "mcq", "question": "Năng lượng gió được coi là năng lượng sạch vì:", "options": ["A. Không gây ô nhiễm.", "B. Nguồn năng lượng vô tận.", "C. Thân thiện với môi trường.", "D. Tất cả các phương án trên."], "answer": "D. Tất cả các phương án trên." },
+            { "id": 11, "type": "mcq", "question": "Các bộ phận trong mô hình xe chạy bằng pin được lắp ráp:", "options": ["A. đầy đủ.", "B. gọn gàng.", "C. đúng vị trí.", "D. đầy đủ, gọn gàng, đúng vị trí."], "answer": "D. đầy đủ, gọn gàng, đúng vị trí." },
+            { "id": 12, "type": "mcq", "question": "Bước 3 của quy trình lắp ráp mô hình xe điện chạy bằng pin là gì?", "options": ["A. Lắp thùng xe và sàn cabin.", "B. Đấu dây và lắp pin.", "C. Lắp hệ truyền động vào trục và bánh xe.", "D. Lắp cabin."], "answer": "C. Lắp hệ truyền động vào trục và bánh xe." },
+            { "id": 13, "type": "mcq", "question": "Các bộ phận của máy phát điện gió cần được lắp ráp:", "options": ["A. đầy đủ.", "B. gọn gàng.", "C. đúng vị trí.", "D. đầy đủ, gọn gàng, đúng vị trí."], "answer": "D. đầy đủ, gọn gàng, đúng vị trí." },
+            { "id": 14, "type": "mcq", "question": "Hình ảnh nào dưới đây là giá đỡ của mô hình máy phát điện gió? (Tưởng tượng có 4 hình A, B, C, D)", "options": ["A. Hình A", "B. Hình B", "C. Hình C", "D. Hình D"], "answer": "B. Hình B" },
+            { "id": 15, "type": "mcq", "question": "Khi lắp ráp mô hình máy phát điện gió, chân dài của đèn LED được cắm vào đầu nối màu nào?", "options": ["A. Màu đỏ.", "B. Màu trắng.", "C. Màu xanh.", "D. Màu tím."], "answer": "A. Màu đỏ." },
+            { "id": 16, "type": "mcq", "question": "“Lắp giá đỡ” thuộc bước thứ mấy của quy trình lắp ráp mô hình máy phát điện gió?", "options": ["A. 1.", "B. 2.", "C. 3.", "D. 4."], "answer": "A. 1." },
+            { "id": 17, "type": "mcq", "question": "Ưu điểm của việc sử dụng năng lượng gió là:", "options": ["A. Nguồn năng lượng sạch, không gây ô nhiễm môi trường, có thể tái tạo, không cạn kiệt.", "B. Không phát thải khí nhà kính.", "C. Đa dạng hóa nguồn năng lượng.", "D. Tất cả các phương án trên."], "answer": "D. Tất cả các phương án trên." },
+            { "id": 18, "type": "mcq", "question": "Lưu ý khi lắp ráp mô hình xe điện chạy bằng pin là:", "options": ["A. Sắp xếp gọn gàng chi tiết.", "B. Dụng cụ của bộ lắp ghép mô hình xe điện chạy bằng pin.", "C. Đảm bảo an toàn trong khi thực hành lắp ghép.", "D. Tất cả các phương án trên."], "answer": "D. Tất cả các phương án trên." },
+            { "id": 19, "type": "mcq", "question": "Bước thứ nhất để lắp ráp mô hình xe điện chạy bằng pin là gì?", "options": ["A. Lắp khung xe.", "B. Lắp động cơ vào khung xe.", "C. Cố định động cơ vào khung xe.", "D. Kiểm tra hoạt động của mô hình."], "answer": "A. Lắp khung xe." },
+            { "id": 20, "type": "mcq", "question": "Tiêu chí để đánh giá mô hình xe điện chạy bằng pin là gì?", "options": ["A. Chưa chính xác nhưng đủ chi tiết.", "B. Mối ghép không đủ.", "C. Đúng hình dạng, gọn gàng.", "D. Xe không chạy được khi đóng công tắc."], "answer": "C. Đúng hình dạng, gọn gàng." },
+            { "id": 21, "type": "mcq", "question": "Đâu không phải là bước lắp động cơ và giá pin vào khung xe của mô hình lắp ráp xe điện chạy bằng pin?", "options": ["A. Dùng hai thanh chữ U dài, bốn thanh thẳng 3 lỗ lắp vào tấm lớn.", "B. Dùng tấm 2 lỗ để cố định động cơ vào khung xe.", "C. Dùng băng dính 2 mặt để cố định giá 2 pin tiểu vào khung xe.", "D. Nối hai đầu dây điện của 2 giá pin tiểu với 2 cực của động cơ."], "answer": "A. Dùng hai thanh chữ U dài, bốn thanh thẳng 3 lỗ lắp vào tấm lớn." },
+            { "id": 22, "type": "mcq", "question": "Ý nào dưới đây nói đúng về bước lắp hệ truyền động vào trục và bánh xe của mô hình lắp ráp xe điện chạy bằng pin?", "options": ["A. Kiểm tra các mối ghép.", "B. Dùng tấm 2 lỗ để cố định động cơ vào khung xe.", "C. Lắp bánh xe vào trục bánh xe.", "D. Điều chỉnh lại sản phẩm."], "answer": "C. Lắp bánh xe vào trục bánh xe." },
+            { "id": 23, "type": "mcq", "question": "Máy phát điện gió được dùng để làm gì?", "options": ["A. Dùng để làm quay động cơ.", "B. Dùng để biến đổi năng lượng gió thành điện năng.", "C. Dùng để biến đổi năng lượng mặt trời thành năng lượng điện.", "D. Dùng để biến đổi năng lượng nước thành năng lượng điện."], "answer": "B. Dùng để biến đổi năng lượng gió thành điện năng." },
+            { "id": 24, "type": "mcq", "question": "Quá trình tạo ra điện từ gió có đặc điểm gì?", "options": ["A. Tạo ra rất nhiều bụi mịn, ảnh hưởng đến sức khỏe con người.", "B. Tốn kém, cần nhiều chi phí để duy trì.", "C. Tác động xấu đến môi trường sống của các loài động vật sống gần khu vực đó.", "D. Không tạo ra bất cứ loại khí thải nào, giúp giảm ô nhiễm môi trường."], "answer": "D. Không tạo ra bất cứ loại khí thải nào, giúp giảm ô nhiễm môi trường." },
+            { "id": 25, "type": "mcq", "question": "Các “trang trại gió” đã đem đến lợi ích gì cho con người?", "options": ["A. Tăng thu nhập cho địa phương từ việc kinh doanh điện.", "B. Giảm thiểu nguy cơ thiếu điện, giải quyết hoàn toàn vấn đề ô nhiễm môi trường của địa phương.", "C. Có thể tạo ra đủ điện cho sinh hoạt và sản xuất của một địa phương.", "D. Tạo ra nhiều việc làm, đem đến cuộc sống đầy đủ, ấm no cho người dân."], "answer": "C. Có thể tạo ra đủ điện cho sinh hoạt và sản xuất của một địa phương." },
+            { "id": 26, "type": "mcq", "question": "Ghép các bước thực hiện lắp ráp mô hình xe điện chạy bằng pin: \n1-Bước 1: c-Lắp khung xe \n2-Bước 2: d-Lắp động cơ và giá pin \n3-Bước 3: a-Lắp hệ thống truyền động \n4-Bước 4: b-Kiểm tra.", "options": ["A. 1c, 2d, 3a, 4b.", "B. 1c, 2b, 3a, 4d.", "C. 1a, 2d, 3b, 4c.", "D. 1b, 2a, 3d, 4c."], "answer": "A. 1c, 2d, 3a, 4b." },
+            { "id": 27, "type": "mcq", "question": "Đâu không phải là bước lắp động cơ và giá pin vào khung xe của mô hình lắp ráp xe điện chạy bằng pin?", "options": ["A. Dùng hai thanh chữ U dài, bốn thanh thẳng 3 lỗ lắp vào tấm lớn.", "B. Dùng tấm 2 lỗ để cố định động cơ vào khung xe.", "C. Dùng băng dính 2 mặt để cố định giá 2 pin tiểu vào khung xe.", "D. Nối hai đầu dây điện của 2 giá pin tiểu với 2 cực của động cơ."], "answer": "C. Dùng băng dính 2 mặt để cố định giá 2 pin tiểu vào khung xe." },
+            { "id": 28, "type": "mcq", "question": "Khi tích trữ được một lượng pin cũ nhất định chúng ta cần làm gì?", "options": ["A. Để phân loại sang rác hữu cơ.", "B. Chôn lượng pin cũ xuống đất.", "C. Mang ra biển để vứt.", "D. Mang đến các điểm thu gom rác thải điện tử để chúng được xử lý."], "answer": "D. Mang đến các điểm thu gom rác thải điện tử để chúng được xử lý." },
+            { "id": 29, "type": "mcq", "question": "Vật dụng, vật liệu và dụng cụ nào sau đây KHÔNG cần thiết khi lắp ráp mô hình xe điện chạy bằng pin?", "options": ["A. Thanh chữ U dài, thanh thẳng 3 lỗ.", "B. Trục thẳng dài, bánh xe, puli.", "C. Bánh đai, đai truyền.", "D. Ô điện, động cơ, bánh xe."], "answer": "D. Ô điện, động cơ, bánh xe." },
+            { "id": 30, "type": "fill", "question": "Điền từ ngữ thích hợp: Gió làm quay [.......] của máy phát điện. Khi nó chuyển động máy phát điện sẽ tạo ra điện.", "answer": "cánh quạt" },
+            { "id": 31, "type": "mcq", "question": "Đâu là nhược điểm của nguồn năng lượng gió?", "options": ["A. Gây ô nhiễm môi trường, cạn kiệt nguồn tài nguyên thiên nhiên.", "B. Sức gió không ổn định, dễ dao động, thay đổi cường độ, hướng gió.", "C. Gây ô nhiễm không khí, chi phí lắp đặt lớn, tốn kém.", "D. Thu hẹp phạm vi sinh sống của nhiều loài động vật hoang dã."], "answer": "B. Sức gió không ổn định, dễ dao động, thay đổi cường độ, hướng gió." },
+            { "id": 32, "type": "mcq", "question": "Ý nào sau đây KHÔNG PHẢI là tiêu chí đánh giá sản phẩm mô hình điện mặt trời?", "options": ["A. Đúng và đủ các bộ phận.", "B. Các mối ghép chắc chắn.", "C. Độ sáng đèn LED thay đổi khi độ sáng chiếu vào tấm pin thay đổi.", "D. Đèn LED không phát sáng khi có ánh sáng chiếu vào tấm pin."], "answer": "C. Độ sáng đèn LED thay đổi khi độ sáng chiếu vào tấm pin thay đổi." },
+            { "id": 33, "type": "mcq", "question": "Lợi ích của việc tập trung nguồn lực vào khai thác các nguồn năng lượng tái tạo là gì?", "options": ["A. Tiết kiệm ngân sách cho nhà nước.", "B. Giảm áp lực cho ngành nhiệt điện và các dự án điện hạt nhân.", "C. Giảm chi phí thuê nhân công, không tốn diện tích xây dựng nhà máy điện.", "D. Giải quyết mọi vấn đề liên quan đến ô nhiễm đất và ô nhiễm không khí."], "answer": "D. Giải quyết mọi vấn đề liên quan đến ô nhiễm đất và ô nhiễm không khí." },
+            { "id": 34, "type": "mcq", "question": "Các “trang trại gió” đã đem đến lợi ích gì cho con người?", "options": ["A. Tăng thu nhập cho địa phương từ việc kinh doanh điện.", "B. Giảm thiểu nguy cơ thiếu điện, giải quyết hoàn toàn vấn đề ô nhiễm môi trường của địa phương.", "C. Có thể tạo ra đủ điện cho sinh hoạt và sản xuất của một địa phương.", "D. Tạo ra nhiều việc làm, đem đến cuộc sống đầy đủ, ấm no cho người dân."], "answer": "B. Giảm thiểu nguy cơ thiếu điện, giải quyết hoàn toàn vấn đề ô nhiễm môi trường của địa phương." },
+            { "id": 35, "type": "mcq", "question": "Điền vào dấu ba chấm (...): Pin mặt trời hấp thụ (1)... mặt trời và chuyển đổi (2)... thành năng lượng (3)...", "options": ["A. (1) – ánh sáng, (2) – năng lượng, (3) – điện.", "B. (1) – ánh sáng, (2) – điện, (3) – năng lượng.", "C. (1) – điện, (2) – ánh sáng, (3) – năng lượng.", "D. (1) – điện, (2) – năng lượng, (3) – ánh sáng."], "answer": "A. (1) – ánh sáng, (2) – năng lượng, (3) – điện." },
+            { "id": 36, "type": "flashcard", "question": "PHẦN II. THỰC HÀNH: Nhiệm vụ của con là gì?", "answer": "Lắp ghép một mô hình tự chọn và nộp cho cô giáo kiểm tra muộn nhất vào tiết Công nghệ của tuần 31." }
+        ];
+
+        // --- BIẾN TRẠNG THÁI ---
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+        let totalScorable = 0;
+
+        // --- CÁC THÀNH PHẦN DOM ---
+        const gameApp = document.getElementById('game-app');
+        const endScreen = document.getElementById('end-screen');
+        const questionArea = document.getElementById('question-area');
+        const feedbackArea = document.getElementById('feedback-area');
+        const nextBtn = document.getElementById('next-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const finalScoreText = document.getElementById('final-score');
+
+        // --- KHỞI TẠO GAME ---
+        function startGame() {
+            // Reset trạng thái
+            questions = [...rawQuestions]; // Không xáo trộn để giữ đúng thứ tự theo yêu cầu
+            currentQuestionIndex = 0;
+            score = 0;
+            totalScorable = questions.filter(q => q.type !== 'flashcard').length;
+            
+            // Hiển thị giao diện
+            endScreen.classList.add('hidden');
+            gameApp.classList.remove('hidden');
+            gameApp.classList.add('animate-bounce-in');
+            
+            renderQuestion();
+        }
+
+        // --- HIỂN THỊ CÂU HỎI ---
+        function renderQuestion() {
+            hasAnswered = false;
+            feedbackArea.classList.add('hidden');
+            feedbackArea.className = 'hidden mt-6 text-center p-4 rounded-xl font-bold text-lg'; // Reset class
+            nextBtn.classList.add('hidden');
+            
+            const q = questions[currentQuestionIndex];
+            
+            // Cập nhật thanh tiến trình
+            const progress = ((currentQuestionIndex) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+            progressText.innerText = `Câu ${currentQuestionIndex + 1}/${questions.length}`;
+
+            let html = `<h2 class="text-xl sm:text-2xl font-bold text-slate-700 mb-6 leading-relaxed">${q.question.replace(/\n/g, '<br>')}</h2>`;
+
+            if (q.type === 'mcq') {
+                html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">`;
+                q.options.forEach((opt, index) => {
+                    // Xử lý chuỗi để lấy ra nội dung cần kiểm tra (bỏ qua khoảng trắng thừa)
+                    const cleanOpt = opt.replace(/"/g, '&quot;');
+                    html += `
+                        <button onclick="checkAnswerMCQ('${cleanOpt}', this)" 
+                                class="option-btn text-left p-4 rounded-2xl border-2 border-blue-200 bg-blue-50 text-blue-900 font-semibold hover:bg-blue-100 focus:outline-none w-full"
+                                data-answer="${cleanOpt}">
+                            ${opt}
+                        </button>
+                    `;
+                });
+                html += `</div>`;
+            } 
+            else if (q.type === 'fill') {
+                html += `
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <input type="text" id="fill-input" placeholder="Nhập câu trả lời của con..." 
+                               class="flex-1 p-4 border-2 border-blue-200 rounded-2xl text-lg outline-none focus:border-blue-500 shadow-inner text-center sm:text-left">
+                        <button onclick="checkAnswerFill()" 
+                                class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-8 rounded-2xl shadow-md transition transform hover:scale-105">
+                            <i class="fas fa-paper-plane mr-2"></i> Gửi
+                        </button>
+                    </div>
+                `;
+            }
+            else if (q.type === 'flashcard') {
+                html = `
+                    <div class="text-center mb-4"><span class="bg-orange-100 text-orange-600 px-3 py-1 rounded-full text-sm font-bold"><i class="fas fa-star mr-1"></i> Thẻ ghi nhớ</span></div>
+                    <div class="flashcard-container" onclick="flipCard()">
+                        <div id="flashcard" class="flashcard">
+                            <div class="flashcard-face flashcard-front flex-col">
+                                <i class="fas fa-question-circle text-4xl text-orange-400 mb-4"></i>
+                                <h2 class="text-xl font-bold text-slate-700 text-center">${q.question}</h2>
+                                <p class="text-sm text-orange-500 mt-4 animate-bounce">Chạm vào thẻ để lật <i class="fas fa-hand-pointer"></i></p>
+                            </div>
+                            <div class="flashcard-face flashcard-back flex-col">
+                                <i class="fas fa-lightbulb text-4xl text-green-500 mb-4"></i>
+                                <h2 class="text-xl font-bold text-slate-700 text-center leading-relaxed">${q.answer}</h2>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                // Với flashcard, hiện nút next ngay lập tức hoặc sau khi lật. Ở đây cho hiện luôn nhưng đổi chữ.
+                nextBtn.innerHTML = `Đã rõ, câu tiếp theo <i class="fas fa-check ml-2"></i>`;
+                nextBtn.classList.remove('hidden');
+            }
+
+            questionArea.innerHTML = html;
+            
+            // Lắng nghe phím Enter cho dạng điền từ
+            if(q.type === 'fill') {
+                document.getElementById('fill-input').addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') checkAnswerFill();
+                });
+            }
+        }
+
+        // --- XỬ LÝ LẬT FLASHCARD ---
+        function flipCard() {
+            document.getElementById('flashcard').classList.toggle('flipped');
+        }
+
+        // --- KIỂM TRA ĐÁP ÁN: TRẮC NGHIỆM ---
+        function checkAnswerMCQ(selectedOption, btnElement) {
+            if (hasAnswered) return;
+            hasAnswered = true;
+
+            const q = questions[currentQuestionIndex];
+            const isCorrect = selectedOption === q.answer;
+
+            // Vô hiệu hóa tất cả các nút
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(btn => {
+                btn.classList.add('disabled-ans');
+                btn.disabled = true;
+                
+                // Highlight đáp án đúng
+                if (btn.getAttribute('data-answer') === q.answer) {
+                    btn.classList.remove('disabled-ans');
+                    btn.classList.add('correct-ans');
+                }
+            });
+
+            if (isCorrect) {
+                score++;
+                showFeedback(true);
+                btnElement.classList.add('animate-tada');
+            } else {
+                showFeedback(false);
+                btnElement.classList.remove('disabled-ans');
+                btnElement.classList.add('wrong-ans', 'animate-shake');
+            }
+
+            nextBtn.innerHTML = `Tiếp theo <i class="fas fa-arrow-right ml-2"></i>`;
+            nextBtn.classList.remove('hidden');
+        }
+
+        // --- KIỂM TRA ĐÁP ÁN: ĐIỀN TỪ ---
+        function checkAnswerFill() {
+            if (hasAnswered) return;
+            
+            const inputEl = document.getElementById('fill-input');
+            let userAnswer = inputEl.value.trim().toLowerCase();
+            
+            // Xóa khoảng trắng thừa bên trong chuỗi (nếu có 2 dấu cách liên tiếp)
+            userAnswer = userAnswer.replace(/\s+/g, ' '); 
+            
+            if (userAnswer === "") {
+                alert("Con hãy nhập câu trả lời nhé!");
+                return;
+            }
+
+            hasAnswered = true;
+            inputEl.disabled = true;
+
+            const q = questions[currentQuestionIndex];
+            const correctAnswer = q.answer.trim().toLowerCase().replace(/\s+/g, ' ');
+
+            if (userAnswer === correctAnswer) {
+                score++;
+                inputEl.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                showFeedback(true);
+            } else {
+                inputEl.classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                showFeedback(false, q.answer);
+            }
+
+            nextBtn.innerHTML = `Tiếp theo <i class="fas fa-arrow-right ml-2"></i>`;
+            nextBtn.classList.remove('hidden');
+        }
+
+        // --- HIỂN THỊ THÔNG BÁO ĐÚNG/SAI ---
+        function showFeedback(isCorrect, correctAnswerStr = "") {
+            feedbackArea.classList.remove('hidden');
+            
+            if (isCorrect) {
+                feedbackArea.classList.add('bg-green-100', 'text-green-700', 'border-2', 'border-green-300');
+                feedbackArea.innerHTML = `<i class="fas fa-check-circle text-2xl mr-2 animate-bounce"></i> Xuất sắc! Con trả lời đúng rồi! 🎉`;
+            } else {
+                feedbackArea.classList.add('bg-red-100', 'text-red-700', 'border-2', 'border-red-300');
+                let msg = `<i class="fas fa-times-circle text-2xl mr-2"></i> Tiếc quá, sai mất rồi!`;
+                if (correctAnswerStr) {
+                    msg += `<div class="mt-2 text-sm text-gray-700 font-normal">Đáp án đúng là: <strong class="text-green-700 text-lg">${correctAnswerStr}</strong></div>`;
+                }
+                feedbackArea.innerHTML = msg;
+            }
+        }
+
+        // --- CHUYỂN CÂU HỎI TIẾP THEO ---
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                renderQuestion();
+            } else {
+                showEndScreen();
+            }
+        });
+
+        // --- MÀN HÌNH KẾT THÚC ---
+        function showEndScreen() {
+            gameApp.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            
+            // Tính phần trăm để hiển thị màu/icon phù hợp
+            const percentage = (score / totalScorable) * 100;
+            let compliment = "";
+            if(percentage === 100) compliment = "Hoàn hảo! Con đã nắm vững toàn bộ kiến thức! 🌟";
+            else if(percentage >= 80) compliment = "Rất giỏi! Con đã làm bài rất tốt! 👏";
+            else if(percentage >= 50) compliment = "Khá tốt! Con hãy cố gắng ôn tập thêm một chút nữa nhé! 💪";
+            else compliment = "Đừng buồn, hãy chơi lại để nhớ bài kỹ hơn nhé! 🤗";
+
+            endScreen.querySelector('p.text-gray-600').innerText = compliment;
+            finalScoreText.innerText = `${score}/${totalScorable}`;
+        }
+
+        // Khởi chạy khi load trang
+        window.onload = startGame;
+    </script>
+</body>
+</html>
